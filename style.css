@@ -58,6 +58,36 @@ h1 {
   line-height: 1.05;
   margin: 18px 0;
 }
+.sparkle-text {
+  position: relative;
+  display: inline-block;
+}
+.sparkle-text::before,
+.sparkle-text::after {
+  content: "\2726";
+  position: absolute;
+  color: var(--accent);
+  line-height: 1;
+  pointer-events: none;
+  animation: sparkle-twinkle 2.4s ease-in-out infinite;
+  text-shadow: 0 0 6px var(--accent);
+}
+.sparkle-text::before {
+  top: -0.15em;
+  right: -0.55em;
+  font-size: 0.32em;
+  animation-delay: 0s;
+}
+.sparkle-text::after {
+  bottom: 0.05em;
+  left: -0.45em;
+  font-size: 0.22em;
+  animation-delay: 1.1s;
+}
+@keyframes sparkle-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(25deg); }
+}
 h2 { margin-top: 34px; }
 p { color: var(--muted); }
 .card {
