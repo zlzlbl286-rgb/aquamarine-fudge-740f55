@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conectar TikTok | ContentGolll</title>
+  <meta name="description" content="Conecte sua conta do TikTok e publique conteúdo esportivo diretamente pelo ContentGolll.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .user{display:flex;align-items:center;gap:14px;margin:12px 0}
+    .user img{width:56px;height:56px;border-radius:50%}
+    label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+    input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:#0e0e13;color:var(--text);font-family:inherit;font-size:14px}
+    textarea{resize:vertical}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .checkline{display:flex;align-items:center;gap:8px;font-weight:400}
+    .checkline input{width:auto}
+    .status{background:#0e0e13;border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--muted);white-space:pre-wrap;font-size:14px}
+    .hidden{display:none}
+    button{border:0;background:var(--accent);color:#fff;font-weight:700;padding:13px 18px;border-radius:12px;cursor:pointer;font-size:15px}
+    @media (max-width:600px){.row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <nav>
+      <div class="brand">ContentGolll</div>
+      <div>
+        <a href="index.html">Início</a>
+        <a href="conectar.html">Conectar</a>
+        <a href="terms.html">Termos</a>
+        <a href="privacy.html">Privacidade</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="page container">
+  <h1>Publicar no TikTok</h1>
+  <p>Conecte uma conta autorizada, revise as informações e confirme o envio do seu vídeo.</p>
+
+  <section class="card" id="loginCard">
+    <h2>1. Conectar sua conta</h2>
+    <p>Você será direcionado ao TikTok para autorizar o ContentGolll.</p>
+    <a class="cta" href="/.netlify/functions/tiktok-login">Continuar com TikTok</a>
+  </section>
+
+  <section class="card hidden" id="accountCard">
+    <h2>2. Conta conectada</h2>
+    <div class="user">
+      <img id="avatar" alt="">
+      <div><strong id="nickname">Conta TikTok</strong><div class="small" id="username"></div></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="publishCard">
+    <h2>3. Preparar publicação</h2>
+    <label for="videoUrl">URL pública do vídeo MP4</label>
+    <input id="videoUrl" placeholder="https://seu-dominio.com/video.mp4">
+
+    <label for="caption">Legenda</label>
+    <textarea id="caption" maxlength="2200" rows="4" placeholder="Conteúdo esportivo do dia #futebol"></textarea>
+
+    <label for="privacy">Privacidade</label>
+    <select id="privacy"></select>
+
+    <div class="row">
+      <label class="checkline"><input id="comments" type="checkbox"> Desativar comentários</label>
+      <label class="checkline"><input id="duet" type="checkbox"> Desativar Duet</label>
+    </div>
+
+    <p class="small">Ao tocar em publicar, você confirma explicitamente o envio deste conteúdo para sua conta TikTok.</p>
+    <button id="publishBtn">Publicar no TikTok</button>
+  </section>
+
+  <section class="card">
+    <h2>Status</h2>
+    <div id="status" class="status">Aguardando conexão.</div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">Integração oficial via TikTok Login Kit e Content Posting API.</div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+function setStatus(t){ $('status').textContent = t; }
+
+async function loadCreator(){
+  try{
+    const r = await fetch('/.netlify/functions/creator-info');
+    if(!r.ok) throw new Error(await r.text());
+    const j = await r.json();
+    const d = j.data || {};
+    $('loginCard').classList.add('hidden');
+    $('accountCard').classList.remove('hidden');
+    $('publishCard').classList.remove('hidden');
+    $('nickname').textContent = d.creator_nickname || 'Conta TikTok';
+    $('username').textContent = d.creator_username ? '@'+d.creator_username : '';
+    if(d.creator_avatar_url) $('avatar').src = d.creator_avatar_url;
+
+    const options = d.privacy_level_options || ['SELF_ONLY'];
+    $('privacy').innerHTML = options.map(x => `<option value="${x}">${x}</option>`).join('');
+    setStatus('Conta conectada. Revise o conteúdo antes de publicar.');
+  }catch(e){
+    setStatus('Ainda não conectado ao TikTok.');
+  }
+}
+
+$('publishBtn').onclick = async () => {
+  const video_url = $('videoUrl').value.trim();
+  if(!video_url) return setStatus('Informe a URL pública do vídeo MP4.');
+  setStatus('Enviando solicitação ao TikTok...');
+  try{
+    const r = await fetch('/.netlify/functions/publish-video',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        video_url,
+        title:$('caption').value,
+        privacy_level:$('privacy').value,
+        disable_comment:$('comments').checked,
+        disable_duet:$('duet').checked
+      })
+    });
+    const text = await r.text();
+    if(!r.ok) throw new Error(text);
+    const j = JSON.parse(text);
+    setStatus('Solicitação enviada com sucesso.\nPublish ID: '+(j.data?.publish_id || 'recebido'));
+  }catch(e){
+    setStatus('Erro: '+e.message);
+  }
+};
+
+loadCreator();
+</script>
+</body>
+</html>
